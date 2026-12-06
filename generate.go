@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -21,21 +23,28 @@ func padDay(day string) string {
 	return day
 }
 
-func writeTemplate(tmplFile, outFile string, data TemplateData) {
+func renderTemplate(tmplFile string, data TemplateData) []byte {
 	tmpl, err := template.ParseFiles(tmplFile)
 	if err != nil {
 		log.Fatalf("Template parse error: %v", err)
 	}
 
-	f, err := os.Create(outFile)
-	if err != nil {
-		log.Fatalf("File create error: %v", err)
-	}
-	defer f.Close()
-
-	err = tmpl.Execute(f, data)
-	if err != nil {
+	var contents bytes.Buffer
+	if err := tmpl.Execute(&contents, data); err != nil {
 		log.Fatalf("Template execute error: %v", err)
+	}
+	return contents.Bytes()
+}
+
+func writeNewFile(path string, contents []byte, mode os.FileMode) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	if err != nil {
+		log.Fatalf("Cannot create file: %v", err)
+	}
+
+	_, writeErr := f.Write(contents)
+	if err := errors.Join(writeErr, f.Close()); err != nil {
+		log.Fatalf("Cannot write %s: %v", path, err)
 	}
 }
 
@@ -45,28 +54,26 @@ func main() {
 	}
 
 	day := padDay(os.Args[1])
-	year := time.Now().Year()
-	dayDir := filepath.Join(fmt.Sprintf("%d", year), "day"+day)
-	// create folder
-	err := os.MkdirAll(dayDir, os.ModePerm)
-	if err != nil {
-		log.Fatalf("Cannot create dir: %v", err)
+	yearDir := fmt.Sprintf("%d", time.Now().Year())
+	dayDir := filepath.Join(yearDir, "day"+day)
+	data := TemplateData{Day: day}
+	solution := renderTemplate("tmpl/day.go.tmpl", data)
+	tests := renderTemplate("tmpl/day_test.go.tmpl", data)
+
+	if err := os.MkdirAll(yearDir, os.ModePerm); err != nil {
+		log.Fatalf("Cannot create year directory: %v", err)
+	}
+	if err := os.Mkdir(dayDir, os.ModePerm); err != nil {
+		if errors.Is(err, os.ErrExist) {
+			log.Fatalf("Cannot start day: %s already exists", dayDir)
+		}
+		log.Fatalf("Cannot create day directory: %v", err)
 	}
 
-	data := TemplateData{Day: day}
-
-	// generate dayXX.go
-	writeTemplate("tmpl/day.go.tmpl",
-		filepath.Join(dayDir, "day"+day+".go"), data)
-
-	// generate dayXX_test.go
-	writeTemplate("tmpl/day_test.go.tmpl",
-		filepath.Join(dayDir, "day"+day+"_test.go"), data)
-
-	// create empty input.txt
-	os.WriteFile(filepath.Join(dayDir, "input.txt"), []byte{}, 0o644)
-
-	os.WriteFile(filepath.Join(dayDir, "sample-input.txt"), []byte{}, 0o644)
+	writeNewFile(filepath.Join(dayDir, "day"+day+".go"), solution, 0o666)
+	writeNewFile(filepath.Join(dayDir, "day"+day+"_test.go"), tests, 0o666)
+	writeNewFile(filepath.Join(dayDir, "input.txt"), nil, 0o644)
+	writeNewFile(filepath.Join(dayDir, "sample-input.txt"), nil, 0o644)
 
 	fmt.Printf("Generated files for day %s 🎉\n", day)
 }
