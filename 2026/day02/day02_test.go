@@ -1,6 +1,10 @@
 package day02
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -58,6 +62,44 @@ func TestPart2(t *testing.T) {
 			if result != tc.expected {
 				t.Errorf("Failed %s: got %d, want %d", tc.name, result, tc.expected)
 			}
+		})
+	}
+}
+
+func TestPart1ReadsLongProgram(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "input.txt")
+	const moves = 64 * 1024
+	if err := os.WriteFile(path, []byte(strings.Repeat("r", moves)+"\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, want := Part1(path), moves*6; got != want {
+		t.Errorf("Part1 = %d, want %d", got, want)
+	}
+}
+
+func TestPartsRejectInvalidWaypoint(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "input.txt")
+	if err := os.WriteFile(path, []byte("rx\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	parts := []struct {
+		name  string
+		solve func(string) int
+	}{
+		{name: "Part1", solve: Part1},
+		{name: "Part2", solve: Part2},
+	}
+	for _, part := range parts {
+		t.Run(part.name, func(t *testing.T) {
+			defer func() {
+				message := fmt.Sprint(recover())
+				if !strings.Contains(message, "invalid waypoint color 'x'") || !strings.Contains(message, path) {
+					t.Errorf("panic = %s, want invalid color and input path", message)
+				}
+			}()
+			part.solve(path)
 		})
 	}
 }

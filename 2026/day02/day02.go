@@ -1,58 +1,54 @@
 package day02
 
 import (
-	"bufio"
 	"cmp"
+	"fmt"
 	"slices"
 
 	"github.com/azhahes/advent-of-code/util/file"
 )
 
+var waypointIndex = map[rune]int{
+	'r': 0,
+	'o': 1,
+	'y': 2,
+	'g': 3,
+	'b': 4,
+	'v': 5,
+}
+
+func readProgram(filePath string) string {
+	lines := file.MustReadLines(filePath)
+	if len(lines) == 0 {
+		return ""
+	}
+	for _, color := range lines[0] {
+		if _, ok := waypointIndex[color]; !ok {
+			panic(fmt.Errorf("invalid waypoint color %q in %s", color, filePath))
+		}
+	}
+	return lines[0]
+}
+
 func Part1(filePath string) int {
-	f := file.MustOpen(filePath)
-	s := bufio.NewScanner(f)
-	var line string
-	if s.Scan() {
-		line = s.Text()
-	}
-	dict := map[rune]int{
-		'r': 0,
-		'o': 1,
-		'y': 2,
-		'g': 3,
-		'b': 4,
-		'v': 5,
-	}
+	line := readProgram(filePath)
 	res := 0
 	prev := 0
 	for _, v := range line {
-		if dict[v] > prev {
-			res += dict[v] - prev
+		if waypointIndex[v] > prev {
+			res += waypointIndex[v] - prev
 		} else {
-			res += ((6 - prev) + dict[v])
+			res += ((6 - prev) + waypointIndex[v])
 		}
-		prev = dict[v]
+		prev = waypointIndex[v]
 	}
 	return res
 }
 
 func Part2(filePath string) int {
-	f := file.MustOpen(filePath)
-	s := bufio.NewScanner(f)
-	var line string
-	if s.Scan() {
-		line = s.Text()
-	}
+	line := readProgram(filePath)
 	priority := map[rune]int{
 		'r': 6,
-		'o': 1,
-		'y': 2,
-		'g': 3,
-		'b': 4,
-		'v': 5,
-	}
-	dict := map[rune]int{
-		'r': 0,
 		'o': 1,
 		'y': 2,
 		'g': 3,
@@ -66,12 +62,12 @@ func Part2(filePath string) int {
 	res := 0
 	prev := 0
 	for _, v := range chars {
-		if dict[v] > prev {
-			res += dict[v] - prev
+		if waypointIndex[v] > prev {
+			res += waypointIndex[v] - prev
 		} else {
-			res += ((6 - prev) + dict[v])
+			res += ((6 - prev) + waypointIndex[v])
 		}
-		prev = dict[v]
+		prev = waypointIndex[v]
 	}
 	return res
 }
