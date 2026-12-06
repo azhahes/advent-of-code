@@ -57,12 +57,18 @@ func TestPart2(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			result := Part2(tc.filePath)
-
-			if result != tc.expected {
-				t.Errorf("Failed %s: got %d, want %d", tc.name, result, tc.expected)
-			}
+			checkPart2(t, tc.filePath, tc.expected)
 		})
+	}
+}
+
+func checkPart2(t *testing.T, path string, want int) {
+	t.Helper()
+	if got := Part2(path); got != want {
+		t.Errorf("Part2 = %d, want %d", got, want)
+	}
+	if got := Part2Sorted(path); got != want {
+		t.Errorf("Part2Sorted = %d, want %d", got, want)
 	}
 }
 
@@ -78,6 +84,27 @@ func TestPart1ReadsLongProgram(t *testing.T) {
 	}
 }
 
+func TestPart2EdgeCases(t *testing.T) {
+	cases := []struct {
+		name    string
+		program string
+		want    int
+	}{
+		{name: "empty program", program: "", want: 0},
+		{name: "all red", program: "rrr\n", want: 18},
+		{name: "single non-red waypoint", program: "v\n", want: 5},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "input.txt")
+			if err := os.WriteFile(path, []byte(tc.program), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			checkPart2(t, path, tc.want)
+		})
+	}
+}
+
 func TestPartsRejectInvalidWaypoint(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "input.txt")
 	if err := os.WriteFile(path, []byte("rx\n"), 0o644); err != nil {
@@ -90,6 +117,7 @@ func TestPartsRejectInvalidWaypoint(t *testing.T) {
 	}{
 		{name: "Part1", solve: Part1},
 		{name: "Part2", solve: Part2},
+		{name: "Part2Sorted", solve: Part2Sorted},
 	}
 	for _, part := range parts {
 		t.Run(part.name, func(t *testing.T) {
@@ -101,5 +129,19 @@ func TestPartsRejectInvalidWaypoint(t *testing.T) {
 			}()
 			part.solve(path)
 		})
+	}
+}
+
+func BenchmarkPart2(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		Part2("input.txt")
+	}
+}
+
+func BenchmarkPart2Sorted(b *testing.B) {
+	b.ReportAllocs()
+	for b.Loop() {
+		Part2Sorted("input.txt")
 	}
 }

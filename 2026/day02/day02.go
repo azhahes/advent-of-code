@@ -47,6 +47,23 @@ func Part1(filePath string) int {
 
 func Part2(filePath string) int {
 	line := readProgram(filePath)
+	cycleLength := len(waypointIndex)
+	smallestNonRed := cycleLength
+	for _, color := range line {
+		index := waypointIndex[color]
+		if index > 0 && index < smallestNonRed {
+			smallestNonRed = index
+		}
+	}
+
+	// With a non-red waypoint, the best order wraps on all but one move and
+	// ends at the lowest non-red index. With only red waypoints, every move wraps.
+	return len(line)*cycleLength - (cycleLength - smallestNonRed)
+}
+
+// Part2Sorted computes the same maximum distance by sorting the waypoints.
+func Part2Sorted(filePath string) int {
+	line := readProgram(filePath)
 	priority := map[rune]int{
 		'r': 6,
 		'o': 1,
